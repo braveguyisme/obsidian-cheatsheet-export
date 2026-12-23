@@ -10,12 +10,12 @@ Turn a long note into a dense, readable, printable A4/A5 cheat sheet in one clic
 
 Give your AI assistant (Claude, ChatGPT, Cursor… anything that can touch your computer) this link and say "install this Obsidian plugin for me":
 
-**https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/install.md**
+**https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/install.md**
 
 Or one command in Terminal (macOS / Linux):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/install.sh | bash
 ```
 
 ## Install
@@ -28,7 +28,7 @@ Paste this prompt into an AI that can touch your computer (Claude Desktop, Claud
 Please install the Obsidian plugin "Cheat Sheet Export" for me:
 1. Find my Obsidian vault folder (the one containing a .obsidian directory). Ask me if unsure.
 2. Create <vault>/.obsidian/plugins/cheatsheet-export/
-3. Download these files from https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/ into that folder:
+3. Download these files from https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/ into that folder:
    manifest.json, main.js, versions.json
 4. Tell me to open Obsidian -> Settings -> Community plugins -> turn off Restricted mode -> Reload -> enable "Cheat Sheet Export".
 ```
@@ -38,20 +38,20 @@ Please install the Obsidian plugin "Cheat Sheet Export" for me:
 macOS / Linux:
 
 ```bash
-VAULT="/path/to/your/vault"; D="$VAULT/.obsidian/plugins/cheatsheet-export"; mkdir -p "$D" && for f in manifest.json main.js versions.json; do curl -fsSL "https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/$f" -o "$D/$f"; done && echo "Installed to: $D"
+VAULT="/path/to/your/vault"; D="$VAULT/.obsidian/plugins/cheatsheet-export"; mkdir -p "$D" && for f in manifest.json main.js versions.json; do curl -fsSL "https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/$f" -o "$D/$f"; done && echo "Installed to: $D"
 ```
 
 Windows PowerShell:
 
 ```powershell
-$Vault="C:\path\to\your\vault"; $D="$Vault\.obsidian\plugins\cheatsheet-export"; New-Item -ItemType Directory -Force $D | Out-Null; "manifest.json","main.js","versions.json" | ForEach-Object { Invoke-WebRequest "https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/$_" -OutFile "$D\$_" }; "Installed to: $D"
+$Vault="C:\path\to\your\vault"; $D="$Vault\.obsidian\plugins\cheatsheet-export"; New-Item -ItemType Directory -Force $D | Out-Null; "manifest.json","main.js","versions.json" | ForEach-Object { Invoke-WebRequest "https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/$_" -OutFile "$D\$_" }; "Installed to: $D"
 ```
 
 Then in Obsidian: Settings -> Community plugins -> turn off Restricted mode -> reload -> enable **Cheat Sheet Export**.
 
 ### C) Via BRAT
 
-Install the [BRAT](https://github.com/TfTHacker/obsidian42-brat) plugin, then add `braveguysmme/obsidian-cheatsheet-export`.
+Install the [BRAT](https://github.com/TfTHacker/obsidian42-brat) plugin, then add `braveguyisme/obsidian-cheatsheet-export`.
 
 ### D) Manual
 
@@ -99,12 +99,12 @@ MIT
 
 把下面这条链接发给能操作你电脑的 AI（Claude、ChatGPT、Cursor 等），说“帮我装这个 Obsidian 插件”：
 
-**https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/install.md**
+**https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/install.md**
 
 或者终端一条命令（macOS / Linux）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/install.sh | bash
 ```
 
 ## 安装
@@ -117,7 +117,7 @@ curl -fsSL https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-ex
 请帮我安装 Obsidian 插件 Cheat Sheet Export：
 1. 找到我的 Obsidian 库目录（里面有个 .obsidian 文件夹的 vault）。不确定就问我。
 2. 建文件夹 <vault>/.obsidian/plugins/cheatsheet-export/
-3. 从 https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/ 下载这三个文件放进该文件夹：
+3. 从 https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/ 下载这三个文件放进该文件夹：
    manifest.json、main.js、versions.json
 4. 提醒我：打开 Obsidian → 设置 → 第三方插件 → 关闭安全模式 → 刷新 → 启用 "Cheat Sheet Export"。
 ```
@@ -127,20 +127,20 @@ curl -fsSL https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-ex
 macOS / Linux：
 
 ```bash
-VAULT="/把这里换成你的库路径"; D="$VAULT/.obsidian/plugins/cheatsheet-export"; mkdir -p "$D" && for f in manifest.json main.js versions.json; do curl -fsSL "https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/$f" -o "$D/$f"; done && echo "装好了：$D"
+VAULT="/把这里换成你的库路径"; D="$VAULT/.obsidian/plugins/cheatsheet-export"; mkdir -p "$D" && for f in manifest.json main.js versions.json; do curl -fsSL "https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/$f" -o "$D/$f"; done && echo "装好了：$D"
 ```
 
 Windows PowerShell：
 
 ```powershell
-$Vault="C:\把这里换成你的库路径"; $D="$Vault\.obsidian\plugins\cheatsheet-export"; New-Item -ItemType Directory -Force $D | Out-Null; "manifest.json","main.js","versions.json" | ForEach-Object { Invoke-WebRequest "https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/$_" -OutFile "$D\$_" }; "装好了：$D"
+$Vault="C:\把这里换成你的库路径"; $D="$Vault\.obsidian\plugins\cheatsheet-export"; New-Item -ItemType Directory -Force $D | Out-Null; "manifest.json","main.js","versions.json" | ForEach-Object { Invoke-WebRequest "https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/$_" -OutFile "$D\$_" }; "装好了：$D"
 ```
 
 然后 Obsidian → 设置 → 第三方插件 → 关闭安全模式 → 刷新 → 开启 **Cheat Sheet Export**。
 
 ### 方式 C：BRAT
 
-在 Obsidian 里装 [BRAT](https://github.com/TfTHacker/obsidian42-brat) 插件后，添加 `braveguysmme/obsidian-cheatsheet-export`。
+在 Obsidian 里装 [BRAT](https://github.com/TfTHacker/obsidian42-brat) 插件后，添加 `braveguyisme/obsidian-cheatsheet-export`。
 
 ### 方式 D：手动
 

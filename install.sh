@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Cheat Sheet Export - Obsidian plugin installer (macOS / Linux)
 # Usage:  bash install.sh [/path/to/vault]
-#         curl -fsSL https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/install.sh | bash -s -- /path/to/vault
+#         curl -fsSL https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/install.sh | bash -s -- /path/to/vault
 set -euo pipefail
 
-REPO="braveguysmme/obsidian-cheatsheet-export"
+REPO="braveguyisme/obsidian-cheatsheet-export"
 RAW="${CS_RAW:-https://raw.githubusercontent.com/${REPO}/main}"
 PLUGIN_ID="cheatsheet-export"
 FILES="manifest.json main.js versions.json"

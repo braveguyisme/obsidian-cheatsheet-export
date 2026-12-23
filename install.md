@@ -1,8 +1,8 @@
 # AI Install Instructions — Cheat Sheet Export (Obsidian plugin)
 
 You are an AI assistant helping the user install the Obsidian plugin **Cheat Sheet Export**.
-Repo: https://github.com/braveguysmme/obsidian-cheatsheet-export
-Raw files: https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/
+Repo: https://github.com/braveguyisme/obsidian-cheatsheet-export
+Raw files: https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/
 
 Follow these steps in order. Desktop Obsidian only (macOS / Windows / Linux).
 
@@ -18,17 +18,17 @@ A vault is a folder that contains a `.obsidian` subfolder.
 
 Create folder `<vault>/.obsidian/plugins/cheatsheet-export/` (note: dot-folder `.obsidian`, plugin folder name is exactly `cheatsheet-export`), then download these 3 files into it (keep the exact names):
 
-- https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/manifest.json
-- https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/main.js
-- https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/versions.json
+- https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/manifest.json
+- https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/main.js
+- https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/versions.json
 
 On macOS / Linux you may instead run the official installer script:
 
-    bash <(curl -fsSL https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/install.sh) "/path/to/vault"
+    bash <(curl -fsSL https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/install.sh) "/path/to/vault"
 
 On Windows (PowerShell):
 
-    $v="C:\path\to\vault"; $d="$v\.obsidian\plugins\cheatsheet-export"; New-Item -ItemType Directory -Force $d | Out-Null; "manifest.json","main.js","versions.json" | % { Invoke-WebRequest "https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/$_" -OutFile "$d\$_" }
+    $v="C:\path\to\vault"; $d="$v\.obsidian\plugins\cheatsheet-export"; New-Item -ItemType Directory -Force $d | Out-Null; "manifest.json","main.js","versions.json" | % { Invoke-WebRequest "https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/$_" -OutFile "$d\$_" }
 
 ## Step 3 — Verify
 
@@ -51,7 +51,7 @@ On Windows (PowerShell):
 
 1. 找用户的 Obsidian 库（里面有 `.obsidian` 文件夹的目录）。Mac 常见位置：`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/*`、`~/Documents/*`、`~/Desktop/*`；也可以读 Obsidian 的 `obsidian.json` 里登记的 vault 路径。找到多个就问用户选哪个。
 2. 建文件夹 `<vault>/.obsidian/plugins/cheatsheet-export/`，从
-   `https://raw.githubusercontent.com/braveguysmme/obsidian-cheatsheet-export/main/`
+   `https://raw.githubusercontent.com/braveguyisme/obsidian-cheatsheet-export/main/`
    下载 `manifest.json`、`main.js`、`versions.json` 三个文件放进去（文件名别改）。
 3. 校验：manifest.json 里 `"id": "cheatsheet-export"`；main.js 约 49KB。
 4. 提醒用户：打开 Obsidian → 设置 → 第三方插件 → 关闭安全模式 → 点刷新 → 启用「Cheat Sheet Export」。然后打开任意笔记 → `Cmd/Ctrl + P` → 「导出 Cheat Sheet PDF（两栏）」。
