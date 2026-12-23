@@ -3,7 +3,7 @@
   "name": "Cheat Sheet Export",
   "version": "0.4.1",
   "minAppVersion": "1.4.0",
-  "description": "把笔记导出为两栏 Cheat Sheet PDF：多栏 A4/A5、主题、标题高亮（默认 H1–H4，三套配色方案可自选）、字号/行距/页边距可调、目录/分页/页眉/顶部标题、页码、PDF 书签、批量与选区导出。",
+  "description": "Export notes as a multi-column A4/A5 cheat-sheet PDF with adjustable themes, heading highlights, font size, line height, margins, TOC, and batch export.",
   "author": "dan",
   "isDesktopOnly": true
 }
