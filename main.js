@@ -157,6 +157,29 @@ function buildMargins(marginMM) {
   };
 }
 
+// 打印用的页眉/页脚模板：除了放文字，还用白底把整页四边（页边距区域）刷白。
+// Chromium 打印时页边距区域默认不上色，PDF 里就是透明的；靠模板里的白条补上。
+function buildChromeTemplates(marginMM, headerText, showFooter) {
+  const m = Math.min(20, Math.max(4, Number(marginMM) || 10));
+  const T = round3(m / 25.4) + 'in';
+  const B = round3((m + 6) / 25.4) + 'in';
+  const base = '<style>html,body{margin:0;padding:0;background:transparent;}</style>';
+  const strip = (x) => '<div style="position:absolute;' + x + ';background:#fff;"></div>';
+  const font = 'font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;font-size:9px;color:#8a8a8a;text-align:center;';
+  let header = base
+    + strip('left:0;top:0;width:100%;height:' + T)
+    + strip('left:0;top:0;width:' + T + ';height:100%')
+    + strip('right:0;top:0;width:' + T + ';height:100%');
+  if (headerText) {
+    header += '<div style="position:absolute;left:0;top:0;width:100%;height:' + T + ';' + font + 'line-height:' + T + ';">' + escapeHtml(headerText) + '</div>';
+  }
+  let footer = base + strip('left:0;bottom:0;width:100%;height:' + B);
+  if (showFooter) {
+    footer += '<div style="position:absolute;left:0;bottom:0;width:100%;height:' + B + ';' + font + 'line-height:' + B + ';"><span class="pageNumber"></span> / <span class="totalPages"></span></div>';
+  }
+  return { header: header, footer: footer };
+}
+
 function buildPrintOptions(settings, title) {
   const s = normalizeSettings(settings);
   const landscape = String(s.paper).indexOf('landscape') >= 0;
@@ -164,22 +187,14 @@ function buildPrintOptions(settings, title) {
   let htxt = '';
   if (s.header === 'title') htxt = title || '';
   else if (s.header === 'custom') htxt = s.headerText || '';
-  let headerTemplate = '<div></div>';
-  if (htxt) {
-    headerTemplate =
-      '<div style="width:100%;font-size:9px;color:#8a8a8a;text-align:center;' +
-      'font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;">' +
-      escapeHtml(htxt) + '</div>';
-  }
-  const showHeader = !!htxt;
-  const showFooter = !!s.pageNum;
+  const tpl = buildChromeTemplates(s.marginMM, htxt, !!s.pageNum);
   return {
     pageSize: pageSize,
     landscape: landscape,
     printBackground: true,
-    displayHeaderFooter: showHeader || showFooter,
-    headerTemplate: showHeader ? headerTemplate : '<div></div>',
-    footerTemplate: showFooter ? FOOTER_TEMPLATE : '<div></div>',
+    displayHeaderFooter: true,
+    headerTemplate: tpl.header,
+    footerTemplate: tpl.footer,
     margins: buildMargins(s.marginMM),
     generateDocumentOutline: true,
   };
@@ -733,22 +748,38 @@ const PAGE_SCRIPT = `
     var htxt = '';
     if (state.header === 'title') htxt = cfg.title || '';
     else if (state.header === 'custom') htxt = state.headerText || '';
-    var showHeader = !!htxt;
-    var showFooter = !!state.pageNum;
-    var headerTpl = '<div></div>';
-    if (showHeader) {
-      headerTpl = "<div style='width:100%;font-size:9px;color:#8a8a8a;text-align:center;font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;'>" + esc(htxt) + "</div>";
-    }
+    var tpl = chromeTpl(state.marginMM, htxt, !!state.pageNum);
     return {
       pageSize: size,
       landscape: landscape,
       printBackground: true,
-      displayHeaderFooter: showHeader || showFooter,
-      headerTemplate: headerTpl,
-      footerTemplate: showFooter ? (cfg.footer || '<div></div>') : '<div></div>',
+      displayHeaderFooter: true,
+      headerTemplate: tpl.header,
+      footerTemplate: tpl.footer,
       margins: buildMargins(),
       generateDocumentOutline: true
     };
+  }
+
+  function chromeTpl(marginMM, headerText, showFooter) {
+    var m = Math.min(20, Math.max(4, Number(marginMM) || 10));
+    var T = r3(m / 25.4) + 'in';
+    var B = r3((m + 6) / 25.4) + 'in';
+    var base = '<style>html,body{margin:0;padding:0;background:transparent;}</style>';
+    var strip = function (x) { return '<div style="position:absolute;' + x + ';background:#fff;"></div>'; };
+    var font = 'font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;font-size:9px;color:#8a8a8a;text-align:center;';
+    var header = base
+      + strip('left:0;top:0;width:100%;height:' + T)
+      + strip('left:0;top:0;width:' + T + ';height:100%')
+      + strip('right:0;top:0;width:' + T + ';height:100%');
+    if (headerText) {
+      header += '<div style="position:absolute;left:0;top:0;width:100%;height:' + T + ';' + font + 'line-height:' + T + ';">' + esc(headerText) + '</div>';
+    }
+    var footer = base + strip('left:0;bottom:0;width:100%;height:' + B);
+    if (showFooter) {
+      footer += '<div style="position:absolute;left:0;bottom:0;width:100%;height:' + B + ';' + font + 'line-height:' + B + ';"><span class="pageNumber"></span> / <span class="totalPages"></span></div>';
+    }
+    return { header: header, footer: footer };
   }
 
   function doExport(saveAs) {

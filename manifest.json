@@ -1,7 +1,7 @@
 {
   "id": "cheatsheet-export",
   "name": "Cheat Sheet Export",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "minAppVersion": "1.4.0",
   "description": "Export notes as a multi-column A4/A5 cheat-sheet PDF with adjustable themes, heading highlights, font size, line height, margins, TOC, and batch export.",
   "author": "dan",
