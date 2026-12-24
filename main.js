@@ -200,6 +200,94 @@ function buildPrintOptions(settings, title) {
   };
 }
 
+// 把 PDF 每一页铺一层白色底：Chromium 打印时页边距区域不上色（PDF 里是透明的），
+// Electron 又不打印页眉/页脚模板里的背景色，所以导出后直接改 PDF 内容流补一层白底。
+function padPdfWhite(pdf) {
+  try {
+    var s = pdf.toString('latin1');
+    var sx = s.lastIndexOf('startxref');
+    if (sx < 0) return pdf;
+    var m = /startxref\s+(\d+)/.exec(s.slice(sx));
+    if (!m) return pdf;
+    var xoff = parseInt(m[1], 10);
+    if (s.slice(xoff, xoff + 4) !== 'xref') return pdf;
+    var lines = s.slice(xoff).split('\n');
+    var i = 1, offsets = {}, maxNum = 0;
+    while (i < lines.length) {
+      var ln = lines[i].trim();
+      if (ln === '') { i++; continue; }
+      if (ln.indexOf('trailer') === 0) break;
+      var hdr = ln.split(/\s+/);
+      if (hdr.length === 2 && /^\d+$/.test(hdr[0])) {
+        var start = parseInt(hdr[0], 10), cnt = parseInt(hdr[1], 10);
+        i++;
+        for (var k = 0; k < cnt; k++) {
+          var e = (lines[i + k] || '').trim().split(/\s+/);
+          if (e[2] === 'n') { offsets[start + k] = parseInt(e[0], 10); if (start + k > maxNum) maxNum = start + k; }
+        }
+        i += cnt;
+      } else i++;
+    }
+    var nums = Object.keys(offsets).map(Number).sort(function (a, b) { return a - b; });
+    var objs = {};
+    for (var n = 0; n < nums.length; n++) {
+      var num = nums[n], off = offsets[num];
+      var end = s.indexOf('endobj', off);
+      var st = s.indexOf('stream', off);
+      if (st > 0 && st < end) {
+        var lm = /\/Length\s+(\d+)/.exec(s.slice(off, st));
+        if (lm) {
+          var ds = st + 6;
+          if (s[ds] === '\r') ds++;
+          if (s[ds] === '\n') ds++;
+          end = s.indexOf('endobj', ds + parseInt(lm[1], 10));
+        }
+      }
+      if (end < 0) return pdf;
+      objs[num] = s.slice(off, end + 6);
+    }
+    var trM = /trailer\s*<<([\s\S]*?)>>\s*startxref/.exec(s.slice(xoff));
+    if (!trM) return pdf;
+    var rootM = /\/Root\s+(\d+\s+\d+\s+R)/.exec(trM[1]);
+    var infoM = /\/Info\s+(\d+\s+\d+\s+R)/.exec(trM[1]);
+    var next = maxNum + 1, newStreams = {}, pageCount = 0;
+    for (var q = 0; q < nums.length; q++) {
+      var pn = nums[q], txt = objs[pn];
+      if (!/\/Type\s*\/Page\b/.test(txt) || /\/Type\s*\/Pages\b/.test(txt)) continue;
+      var mb = /\/MediaBox\s*\[\s*([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s*\]/.exec(txt);
+      if (!mb) continue;
+      var W = parseFloat(mb[3]), H = parseFloat(mb[4]);
+      var cSingle = /\/Contents\s+(\d+)\s+0\s+R/.exec(txt);
+      var cArr = /\/Contents\s*\[([^\]]*)\]/.exec(txt);
+      var content = 'q 1 1 1 rg 0 0 ' + W + ' ' + H + ' re f Q\n';
+      var newNum = next++;
+      newStreams[newNum] = newNum + ' 0 obj\n<</Length ' + content.length + '>>\nstream\n' + content + 'endstream\nendobj\n';
+      if (cSingle) txt = txt.replace(cSingle[0], '/Contents [' + newNum + ' 0 R ' + cSingle[1] + ' 0 R]');
+      else if (cArr) txt = txt.replace(cArr[0], '/Contents [' + newNum + ' 0 R ' + cArr[1].trim() + ']');
+      else continue;
+      objs[pn] = txt;
+      pageCount++;
+    }
+    if (!pageCount) return pdf;
+    var out = '%PDF-1.4\n';
+    var newOffsets = {};
+    function addObj(num2, text) { newOffsets[num2] = out.length; out += text; if (out.slice(-1) !== '\n') out += '\n'; }
+    for (var a = 0; a < nums.length; a++) addObj(nums[a], objs[nums[a]]);
+    for (var key in newStreams) addObj(Number(key), newStreams[key]);
+    var size = next, xrefPos = out.length;
+    out += 'xref\n0 ' + size + '\n0000000000 65535 f \n';
+    for (var x = 1; x < size; x++) {
+      if (newOffsets[x] !== undefined) {
+        var o = String(newOffsets[x]);
+        while (o.length < 10) o = '0' + o;
+        out += o + ' 00000 n \n';
+      } else out += '0000000000 65535 f \n';
+    }
+    out += 'trailer\n<</Size ' + size + (rootM ? '\n/Root ' + rootM[1] : '') + (infoM ? '\n/Info ' + infoM[1] : '') + '>>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+    return Buffer.from(out, 'latin1');
+  } catch (err) { return pdf; }
+}
+
 const FOOTER_TEMPLATE =
   '<div style="width:100%;font-size:9px;color:#8a8a8a;text-align:center;' +
   'font-family:-apple-system,\'PingFang SC\',\'Microsoft YaHei\',sans-serif;">' +
@@ -782,6 +870,94 @@ const PAGE_SCRIPT = `
     return { header: header, footer: footer };
   }
 
+// 把 PDF 每一页铺一层白色底：Chromium 打印时页边距区域不上色（PDF 里是透明的），
+// Electron 又不打印页眉/页脚模板里的背景色，所以导出后直接改 PDF 内容流补一层白底。
+function padPdfWhite(pdf) {
+  try {
+    var s = pdf.toString('latin1');
+    var sx = s.lastIndexOf('startxref');
+    if (sx < 0) return pdf;
+    var m = /startxref\\s+(\\d+)/.exec(s.slice(sx));
+    if (!m) return pdf;
+    var xoff = parseInt(m[1], 10);
+    if (s.slice(xoff, xoff + 4) !== 'xref') return pdf;
+    var lines = s.slice(xoff).split('\\n');
+    var i = 1, offsets = {}, maxNum = 0;
+    while (i < lines.length) {
+      var ln = lines[i].trim();
+      if (ln === '') { i++; continue; }
+      if (ln.indexOf('trailer') === 0) break;
+      var hdr = ln.split(/\\s+/);
+      if (hdr.length === 2 && /^\\d+$/.test(hdr[0])) {
+        var start = parseInt(hdr[0], 10), cnt = parseInt(hdr[1], 10);
+        i++;
+        for (var k = 0; k < cnt; k++) {
+          var e = (lines[i + k] || '').trim().split(/\\s+/);
+          if (e[2] === 'n') { offsets[start + k] = parseInt(e[0], 10); if (start + k > maxNum) maxNum = start + k; }
+        }
+        i += cnt;
+      } else i++;
+    }
+    var nums = Object.keys(offsets).map(Number).sort(function (a, b) { return a - b; });
+    var objs = {};
+    for (var n = 0; n < nums.length; n++) {
+      var num = nums[n], off = offsets[num];
+      var end = s.indexOf('endobj', off);
+      var st = s.indexOf('stream', off);
+      if (st > 0 && st < end) {
+        var lm = /\\/Length\\s+(\\d+)/.exec(s.slice(off, st));
+        if (lm) {
+          var ds = st + 6;
+          if (s[ds] === '\\r') ds++;
+          if (s[ds] === '\\n') ds++;
+          end = s.indexOf('endobj', ds + parseInt(lm[1], 10));
+        }
+      }
+      if (end < 0) return pdf;
+      objs[num] = s.slice(off, end + 6);
+    }
+    var trM = /trailer\\s*<<([\\s\\S]*?)>>\\s*startxref/.exec(s.slice(xoff));
+    if (!trM) return pdf;
+    var rootM = /\\/Root\\s+(\\d+\\s+\\d+\\s+R)/.exec(trM[1]);
+    var infoM = /\\/Info\\s+(\\d+\\s+\\d+\\s+R)/.exec(trM[1]);
+    var next = maxNum + 1, newStreams = {}, pageCount = 0;
+    for (var q = 0; q < nums.length; q++) {
+      var pn = nums[q], txt = objs[pn];
+      if (!/\\/Type\\s*\\/Page\\b/.test(txt) || /\\/Type\\s*\\/Pages\\b/.test(txt)) continue;
+      var mb = /\\/MediaBox\\s*\\[\\s*([\\d.\\-]+)\\s+([\\d.\\-]+)\\s+([\\d.\\-]+)\\s+([\\d.\\-]+)\\s*\\]/.exec(txt);
+      if (!mb) continue;
+      var W = parseFloat(mb[3]), H = parseFloat(mb[4]);
+      var cSingle = /\\/Contents\\s+(\\d+)\\s+0\\s+R/.exec(txt);
+      var cArr = /\\/Contents\\s*\\[([^\\]]*)\\]/.exec(txt);
+      var content = 'q 1 1 1 rg 0 0 ' + W + ' ' + H + ' re f Q\\n';
+      var newNum = next++;
+      newStreams[newNum] = newNum + ' 0 obj\\n<</Length ' + content.length + '>>\\nstream\\n' + content + 'endstream\\nendobj\\n';
+      if (cSingle) txt = txt.replace(cSingle[0], '/Contents [' + newNum + ' 0 R ' + cSingle[1] + ' 0 R]');
+      else if (cArr) txt = txt.replace(cArr[0], '/Contents [' + newNum + ' 0 R ' + cArr[1].trim() + ']');
+      else continue;
+      objs[pn] = txt;
+      pageCount++;
+    }
+    if (!pageCount) return pdf;
+    var out = '%PDF-1.4\\n';
+    var newOffsets = {};
+    function addObj(num2, text) { newOffsets[num2] = out.length; out += text; if (out.slice(-1) !== '\\n') out += '\\n'; }
+    for (var a = 0; a < nums.length; a++) addObj(nums[a], objs[nums[a]]);
+    for (var key in newStreams) addObj(Number(key), newStreams[key]);
+    var size = next, xrefPos = out.length;
+    out += 'xref\\n0 ' + size + '\\n0000000000 65535 f \\n';
+    for (var x = 1; x < size; x++) {
+      if (newOffsets[x] !== undefined) {
+        var o = String(newOffsets[x]);
+        while (o.length < 10) o = '0' + o;
+        out += o + ' 00000 n \\n';
+      } else out += '0000000000 65535 f \\n';
+    }
+    out += 'trailer\\n<</Size ' + size + (rootM ? '\\n/Root ' + rootM[1] : '') + (infoM ? '\\n/Info ' + infoM[1] : '') + '>>\\nstartxref\\n' + xrefPos + '\\n%%EOF\\n';
+    return Buffer.from(out, 'latin1');
+  } catch (err) { return pdf; }
+}
+
   function doExport(saveAs) {
     var remote = getRemote();
     if (!remote) {
@@ -794,6 +970,7 @@ const PAGE_SCRIPT = `
     flushSave();
     setStatus('正在生成 PDF…', 'info');
     win.webContents.printToPDF(buildOpts()).then(function (data) {
+      data = padPdfWhite(data);
       var target = cfg.targetPath || '';
       if (!saveAs && target) {
         fs.writeFileSync(target, data);
@@ -1132,7 +1309,7 @@ class CheatSheetExportPlugin extends Plugin {
         win.loadFile(tmp);
       });
       await new Promise((r) => setTimeout(r, 250));
-      const data = await win.webContents.printToPDF(buildPrintOptions(settings, file.basename));
+      const data = padPdfWhite(await win.webContents.printToPDF(buildPrintOptions(settings, file.basename)));
       fs.writeFileSync(target, data);
       return target;
     } finally {
@@ -1167,5 +1344,5 @@ module.exports = CheatSheetExportPlugin;
 module.exports.default = CheatSheetExportPlugin;
 module.exports.__test = {
   buildPreviewHtml, localizeAppUrls, buildTocHtml, buildPrintOptions,
-  normalizeSettings, computeSheetClass, buildMargins, HL_SCHEMES, HL_SCHEME_KEYS, DEFAULT_SETTINGS,
+  normalizeSettings, computeSheetClass, buildMargins, HL_SCHEMES, HL_SCHEME_KEYS, DEFAULT_SETTINGS, padPdfWhite,
 };
