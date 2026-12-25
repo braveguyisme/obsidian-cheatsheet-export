@@ -315,8 +315,10 @@ const PREVIEW_CSS = `
 }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html, body { margin: 0; padding: 0; }
+@media screen {
+  body { background: #e6e6e9; }
+}
 body {
-  background: #e6e6e9;
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -618,7 +620,6 @@ const PAGE_SCRIPT = `
   var docTitleEl = document.getElementById('csDocTitle');
 
   function fmt(pt) { return (pt % 1 === 0 ? String(pt) : pt.toFixed(1)) + ' pt'; }
-  function r3(x) { return Math.round(x * 1000) / 1000; }
 
   function setPt(pt) {
     var min = cfg.minPt || 6, max = cfg.maxPt || 12;
@@ -807,195 +808,16 @@ const PAGE_SCRIPT = `
     statusEl.title = text || '';
   }
 
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-    });
-  }
-
-  function getRemote() {
-    try { var e = require('electron'); if (e && e.remote) return e.remote; } catch (err) {}
-    try { return require('@electron/remote'); } catch (err) {}
-    return null;
-  }
-
-  function buildMargins() {
-    var m = Math.min(20, Math.max(4, Number(state.marginMM) || 10));
-    return {
-      top: r3(m / 25.4),
-      bottom: r3((m + 6) / 25.4),
-      left: r3(m / 25.4),
-      right: r3(m / 25.4)
-    };
-  }
-
-  function buildOpts() {
-    var paper = state.paper || 'a4-portrait';
-    var landscape = paper.indexOf('landscape') >= 0;
-    var size = paper.indexOf('a5') === 0 ? 'A5' : 'A4';
-    var htxt = '';
-    if (state.header === 'title') htxt = cfg.title || '';
-    else if (state.header === 'custom') htxt = state.headerText || '';
-    var tpl = chromeTpl(state.marginMM, htxt, !!state.pageNum);
-    return {
-      pageSize: size,
-      landscape: landscape,
-      printBackground: true,
-      displayHeaderFooter: true,
-      headerTemplate: tpl.header,
-      footerTemplate: tpl.footer,
-      margins: buildMargins(),
-      generateDocumentOutline: true
-    };
-  }
-
-  function chromeTpl(marginMM, headerText, showFooter) {
-    var m = Math.min(20, Math.max(4, Number(marginMM) || 10));
-    var T = r3(m / 25.4) + 'in';
-    var B = r3((m + 6) / 25.4) + 'in';
-    var base = '<style>html,body{margin:0;padding:0;background:transparent;}</style>';
-    var strip = function (x) { return '<div style="position:absolute;' + x + ';background:#fff;"></div>'; };
-    var font = 'font-family:-apple-system,PingFang SC,Microsoft YaHei,sans-serif;font-size:9px;color:#8a8a8a;text-align:center;';
-    var header = base
-      + strip('left:0;top:0;width:100%;height:' + T)
-      + strip('left:0;top:0;width:' + T + ';height:100%')
-      + strip('right:0;top:0;width:' + T + ';height:100%');
-    if (headerText) {
-      header += '<div style="position:absolute;left:0;top:0;width:100%;height:' + T + ';' + font + 'line-height:' + T + ';">' + esc(headerText) + '</div>';
-    }
-    var footer = base + strip('left:0;bottom:0;width:100%;height:' + B);
-    if (showFooter) {
-      footer += '<div style="position:absolute;left:0;bottom:0;width:100%;height:' + B + ';' + font + 'line-height:' + B + ';"><span class="pageNumber"></span> / <span class="totalPages"></span></div>';
-    }
-    return { header: header, footer: footer };
-  }
-
-// 把 PDF 每一页铺一层白色底：Chromium 打印时页边距区域不上色（PDF 里是透明的），
-// Electron 又不打印页眉/页脚模板里的背景色，所以导出后直接改 PDF 内容流补一层白底。
-function padPdfWhite(pdf) {
-  try {
-    var s = pdf.toString('latin1');
-    var sx = s.lastIndexOf('startxref');
-    if (sx < 0) return pdf;
-    var m = /startxref\\s+(\\d+)/.exec(s.slice(sx));
-    if (!m) return pdf;
-    var xoff = parseInt(m[1], 10);
-    if (s.slice(xoff, xoff + 4) !== 'xref') return pdf;
-    var lines = s.slice(xoff).split('\\n');
-    var i = 1, offsets = {}, maxNum = 0;
-    while (i < lines.length) {
-      var ln = lines[i].trim();
-      if (ln === '') { i++; continue; }
-      if (ln.indexOf('trailer') === 0) break;
-      var hdr = ln.split(/\\s+/);
-      if (hdr.length === 2 && /^\\d+$/.test(hdr[0])) {
-        var start = parseInt(hdr[0], 10), cnt = parseInt(hdr[1], 10);
-        i++;
-        for (var k = 0; k < cnt; k++) {
-          var e = (lines[i + k] || '').trim().split(/\\s+/);
-          if (e[2] === 'n') { offsets[start + k] = parseInt(e[0], 10); if (start + k > maxNum) maxNum = start + k; }
-        }
-        i += cnt;
-      } else i++;
-    }
-    var nums = Object.keys(offsets).map(Number).sort(function (a, b) { return a - b; });
-    var objs = {};
-    for (var n = 0; n < nums.length; n++) {
-      var num = nums[n], off = offsets[num];
-      var end = s.indexOf('endobj', off);
-      var st = s.indexOf('stream', off);
-      if (st > 0 && st < end) {
-        var lm = /\\/Length\\s+(\\d+)/.exec(s.slice(off, st));
-        if (lm) {
-          var ds = st + 6;
-          if (s[ds] === '\\r') ds++;
-          if (s[ds] === '\\n') ds++;
-          end = s.indexOf('endobj', ds + parseInt(lm[1], 10));
-        }
-      }
-      if (end < 0) return pdf;
-      objs[num] = s.slice(off, end + 6);
-    }
-    var trM = /trailer\\s*<<([\\s\\S]*?)>>\\s*startxref/.exec(s.slice(xoff));
-    if (!trM) return pdf;
-    var rootM = /\\/Root\\s+(\\d+\\s+\\d+\\s+R)/.exec(trM[1]);
-    var infoM = /\\/Info\\s+(\\d+\\s+\\d+\\s+R)/.exec(trM[1]);
-    var next = maxNum + 1, newStreams = {}, pageCount = 0;
-    for (var q = 0; q < nums.length; q++) {
-      var pn = nums[q], txt = objs[pn];
-      if (!/\\/Type\\s*\\/Page\\b/.test(txt) || /\\/Type\\s*\\/Pages\\b/.test(txt)) continue;
-      var mb = /\\/MediaBox\\s*\\[\\s*([\\d.\\-]+)\\s+([\\d.\\-]+)\\s+([\\d.\\-]+)\\s+([\\d.\\-]+)\\s*\\]/.exec(txt);
-      if (!mb) continue;
-      var W = parseFloat(mb[3]), H = parseFloat(mb[4]);
-      var cSingle = /\\/Contents\\s+(\\d+)\\s+0\\s+R/.exec(txt);
-      var cArr = /\\/Contents\\s*\\[([^\\]]*)\\]/.exec(txt);
-      var content = 'q 1 1 1 rg 0 0 ' + W + ' ' + H + ' re f Q\\n';
-      var newNum = next++;
-      newStreams[newNum] = newNum + ' 0 obj\\n<</Length ' + content.length + '>>\\nstream\\n' + content + 'endstream\\nendobj\\n';
-      if (cSingle) txt = txt.replace(cSingle[0], '/Contents [' + newNum + ' 0 R ' + cSingle[1] + ' 0 R]');
-      else if (cArr) txt = txt.replace(cArr[0], '/Contents [' + newNum + ' 0 R ' + cArr[1].trim() + ']');
-      else continue;
-      objs[pn] = txt;
-      pageCount++;
-    }
-    if (!pageCount) return pdf;
-    var out = '%PDF-1.4\\n';
-    var newOffsets = {};
-    function addObj(num2, text) { newOffsets[num2] = out.length; out += text; if (out.slice(-1) !== '\\n') out += '\\n'; }
-    for (var a = 0; a < nums.length; a++) addObj(nums[a], objs[nums[a]]);
-    for (var key in newStreams) addObj(Number(key), newStreams[key]);
-    var size = next, xrefPos = out.length;
-    out += 'xref\\n0 ' + size + '\\n0000000000 65535 f \\n';
-    for (var x = 1; x < size; x++) {
-      if (newOffsets[x] !== undefined) {
-        var o = String(newOffsets[x]);
-        while (o.length < 10) o = '0' + o;
-        out += o + ' 00000 n \\n';
-      } else out += '0000000000 65535 f \\n';
-    }
-    out += 'trailer\\n<</Size ' + size + (rootM ? '\\n/Root ' + rootM[1] : '') + (infoM ? '\\n/Info ' + infoM[1] : '') + '>>\\nstartxref\\n' + xrefPos + '\\n%%EOF\\n';
-    return Buffer.from(out, 'latin1');
-  } catch (err) { return pdf; }
-}
-
   function doExport(saveAs) {
-    var remote = getRemote();
-    if (!remote) {
-      setStatus('未找到导出接口，改用系统打印对话框', 'info');
-      window.print();
-      return;
-    }
-    var fs = require('fs');
-    var win = remote.getCurrentWindow();
+    var ipc = require('electron').ipcRenderer;
     flushSave();
     setStatus('正在生成 PDF…', 'info');
-    win.webContents.printToPDF(buildOpts()).then(function (data) {
-      data = padPdfWhite(data);
-      var target = cfg.targetPath || '';
-      if (!saveAs && target) {
-        fs.writeFileSync(target, data);
-        return target;
-      }
-      return remote.dialog.showSaveDialog(win, {
-        title: '保存 Cheat Sheet PDF',
-        defaultPath: target || 'cheatsheet.pdf',
-        filters: [{ name: 'PDF', extensions: ['pdf'] }]
-      }).then(function (res) {
-        if (res.canceled || !res.filePath) return null;
-        fs.writeFileSync(res.filePath, data);
-        return res.filePath;
-      });
-    }).then(function (saved) {
-      if (saved) {
-        setStatus('已导出：' + saved);
-        if (state.openAfter && remote.shell && remote.shell.openPath) {
-          try { remote.shell.openPath(saved); } catch (e) {}
-        }
-      } else {
-        setStatus('已取消', 'info');
-      }
-    }).catch(function (err) {
-      setStatus('导出失败：' + (err && err.message ? err.message : err), false);
+    ipc.send('cheatsheet-export:save', saveAs, state);
+  }
+
+  if (typeof require === 'function') {
+    require('electron').ipcRenderer.on('cheatsheet-export:status', function (event, text, kind) {
+      setStatus(text, kind);
     });
   }
 
@@ -1256,7 +1078,7 @@ class CheatSheetExportPlugin extends Plugin {
       minWidth: 760,
       minHeight: 600,
       title: 'Cheat Sheet 预览 — ' + file.basename,
-      backgroundColor: '#e6e6e9',
+      backgroundColor: '#ffffff',
       autoHideMenuBar: true,
       webPreferences: {
         nodeIntegration: true,
@@ -1268,7 +1090,41 @@ class CheatSheetExportPlugin extends Plugin {
     win.on('closed', () => {
       try { fs.unlinkSync(tmp); } catch (e) { /* ignore */ }
     });
+    win.webContents.on('ipc-message', async (event, channel, saveAs, previewSettings) => {
+      if (channel !== 'cheatsheet-export:save') return;
+      const sendStatus = (message, kind) => {
+        if (!win.isDestroyed()) win.webContents.send('cheatsheet-export:status', message, kind);
+      };
+      try {
+        const current = normalizeSettings(previewSettings);
+        const data = await this.printPdf(win, current, cfg.title);
+        let target = cfg.targetPath;
+        if (saveAs || !target) {
+          const result = await remote.dialog.showSaveDialog(win, {
+            title: '保存 Cheat Sheet PDF',
+            defaultPath: target || 'cheatsheet.pdf',
+            filters: [{ name: 'PDF', extensions: ['pdf'] }],
+          });
+          if (result.canceled || !result.filePath) {
+            sendStatus('已取消', 'info');
+            return;
+          }
+          target = result.filePath;
+        }
+        fs.writeFileSync(target, data);
+        sendStatus('已导出：' + target);
+        if (current.openAfter && remote.shell && remote.shell.openPath) {
+          try { await remote.shell.openPath(target); } catch (e) { /* ignore */ }
+        }
+      } catch (err) {
+        sendStatus('导出失败：' + (err && err.message ? err.message : String(err)), false);
+      }
+    });
     win.loadFile(tmp);
+  }
+
+  async printPdf(win, settings, title) {
+    return padPdfWhite(await win.webContents.printToPDF(buildPrintOptions(settings, title)));
   }
 
   // 不开预览窗，按当前设置静默导出（批量用）
@@ -1300,6 +1156,7 @@ class CheatSheetExportPlugin extends Plugin {
       show: false,
       width: 900,
       height: 1000,
+      backgroundColor: '#ffffff',
       webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true },
     });
     try {
@@ -1309,7 +1166,7 @@ class CheatSheetExportPlugin extends Plugin {
         win.loadFile(tmp);
       });
       await new Promise((r) => setTimeout(r, 250));
-      const data = padPdfWhite(await win.webContents.printToPDF(buildPrintOptions(settings, file.basename)));
+      const data = await this.printPdf(win, settings, file.basename);
       fs.writeFileSync(target, data);
       return target;
     } finally {
