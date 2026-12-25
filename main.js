@@ -808,11 +808,9 @@ const PAGE_SCRIPT = `
     statusEl.title = text || '';
   }
 
-  function doExport(saveAs) {
-    var ipc = require('electron').ipcRenderer;
+  function doExport(chooseLocation) {
     flushSave();
-    setStatus('正在生成 PDF…', 'info');
-    ipc.send('cheatsheet-export:save', saveAs, state);
+    require('electron').ipcRenderer.send('cheatsheet-export:save', chooseLocation, state);
   }
 
   if (typeof require === 'function') {
@@ -824,15 +822,15 @@ const PAGE_SCRIPT = `
   window.addEventListener('keydown', function (e) {
     var mod = e.metaKey || e.ctrlKey;
     if (!mod) return;
-    if (e.key === 'Enter') { e.preventDefault(); doExport(false); }
+    if (e.key === 'Enter') { e.preventDefault(); doExport(true); }
     else if (e.key === '=' || e.key === '+') { e.preventDefault(); setPt(state.pt + 0.5); refresh(); }
     else if (e.key === '-' || e.key === '_') { e.preventDefault(); setPt(state.pt - 0.5); refresh(); }
   });
 
   var btnExport = document.getElementById('btnExport');
-  var btnSaveAs = document.getElementById('btnSaveAs');
-  if (btnExport) btnExport.addEventListener('click', function () { doExport(false); });
-  if (btnSaveAs) btnSaveAs.addEventListener('click', function () { doExport(true); });
+  var btnExportBesideNote = document.getElementById('btnExportBesideNote');
+  if (btnExport) btnExport.addEventListener('click', function () { doExport(true); });
+  if (btnExportBesideNote) btnExportBesideNote.addEventListener('click', function () { doExport(false); });
 
   refresh();
 })();
@@ -887,8 +885,8 @@ function buildToolbarHtml(cfg) {
     '<span id="pageInfo"></span>',
     '<span class="hint">⌘/Ctrl + 滚轮缩放 · ⌘/Ctrl+Enter 导出</span>',
     '<span id="status"></span>',
-    '<button type="button" class="ghost" id="btnSaveAs">另存为…</button>',
-    '<button type="button" class="primary" id="btnExport">导出 PDF</button>',
+    '<button type="button" class="ghost" id="btnExportBesideNote">存到笔记旁</button>',
+    '<button type="button" class="primary" id="btnExport" title="选择保存文件夹和文件名">导出 PDF…</button>',
   ].join('\n    ');
 
   const row2 = [
@@ -1090,16 +1088,17 @@ class CheatSheetExportPlugin extends Plugin {
     win.on('closed', () => {
       try { fs.unlinkSync(tmp); } catch (e) { /* ignore */ }
     });
-    win.webContents.on('ipc-message', async (event, channel, saveAs, previewSettings) => {
-      if (channel !== 'cheatsheet-export:save') return;
+    let exportInProgress = false;
+    win.webContents.on('ipc-message', async (event, channel, chooseLocation, previewSettings) => {
+      if (channel !== 'cheatsheet-export:save' || exportInProgress) return;
+      exportInProgress = true;
       const sendStatus = (message, kind) => {
         if (!win.isDestroyed()) win.webContents.send('cheatsheet-export:status', message, kind);
       };
       try {
-        const current = normalizeSettings(previewSettings);
-        const data = await this.printPdf(win, current, cfg.title);
         let target = cfg.targetPath;
-        if (saveAs || !target) {
+        if (chooseLocation || !target) {
+          sendStatus('请选择 PDF 保存位置…', 'info');
           const result = await remote.dialog.showSaveDialog(win, {
             title: '保存 Cheat Sheet PDF',
             defaultPath: target || 'cheatsheet.pdf',
@@ -1111,6 +1110,9 @@ class CheatSheetExportPlugin extends Plugin {
           }
           target = result.filePath;
         }
+        sendStatus('正在生成 PDF…', 'info');
+        const current = normalizeSettings(previewSettings);
+        const data = await this.printPdf(win, current, cfg.title);
         fs.writeFileSync(target, data);
         sendStatus('已导出：' + target);
         if (current.openAfter && remote.shell && remote.shell.openPath) {
@@ -1118,6 +1120,8 @@ class CheatSheetExportPlugin extends Plugin {
         }
       } catch (err) {
         sendStatus('导出失败：' + (err && err.message ? err.message : String(err)), false);
+      } finally {
+        exportInProgress = false;
       }
     });
     win.loadFile(tmp);

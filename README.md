@@ -74,7 +74,7 @@ Put the `cheatsheet-export` folder (or its 3 files: manifest.json, main.js, vers
 1. Open any note
 2. `Cmd/Ctrl + P` → `Export Cheat Sheet PDF`
 3. In the preview window tweak anything (theme, columns, paper, font size, line height, margins, highlight…)
-4. Click **Export PDF** (`Cmd/Ctrl + Enter`) → the PDF is saved next to the note with the same name
+4. Click **Export PDF…** (`Cmd/Ctrl + Enter`) and choose a folder and filename. Use **Save next to note** to save a PDF with the same name in the note's folder.
 
 ## Known limitations
 
@@ -159,7 +159,7 @@ $Vault="C:\把这里换成你的库路径"; $D="$Vault\.obsidian\plugins\cheatsh
 
 ## 用法
 
-打开笔记 → `Cmd/Ctrl + P` → 「导出 Cheat Sheet PDF（两栏）」→ 预览窗里调好 → 「导出 PDF」（`Cmd/Ctrl + Enter`），生成到笔记同目录同名 `.pdf`。
+打开笔记后，按 `Cmd/Ctrl + P` 选择「导出 Cheat Sheet PDF（两栏）」。在预览窗口点击「导出 PDF…」（`Cmd/Ctrl + Enter`），即可选择保存文件夹和文件名。点击「存到笔记旁」可在原笔记文件夹里生成同名 PDF。
 
 ## 已知限制
 
