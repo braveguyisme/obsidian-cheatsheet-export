@@ -6,6 +6,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const HEADING_LEVELS = [1, 2, 3, 4, 5, 6];
+
 const DEFAULT_SETTINGS = {
   pt: 8,
   theme: 'plain',        // plain | terminal | academic
@@ -17,7 +19,7 @@ const DEFAULT_SETTINGS = {
   toc: false,
   openAfter: true,
   // v0.3 新增
-  hlLevels: [1, 2, 3, 4], // 哪些级别标题高亮：1..4（默认全亮）
+  hlLevels: HEADING_LEVELS, // 默认高亮所有级别
   hlStyle: 'bg',         // bg 背景色块 | ul 下划线 | bar 左侧色条
   hlColor: '#ffe066',    // 主色（明亮配色默认：亮黄）
   hlScheme: 'vivid',     // 配色方案：vivid 明亮（默认）| macaron 马卡龙 | morandi 莫兰迪
@@ -25,7 +27,7 @@ const DEFAULT_SETTINGS = {
   marginMM: 10,          // 页边距 4 ~ 20 mm
   docTitle: '',          // 顶部标题，留空不显示
   pageNum: true,         // 页脚页码
-  v: 4,                  // 设置结构版本（升级迁移用）
+  v: 5,                  // 设置结构版本（升级迁移用）
 };
 
 const HL_SCHEMES = {
@@ -68,7 +70,6 @@ const PAPERS = ['a4-portrait', 'a4-landscape', 'a5-portrait', 'a5-landscape'];
 
 function normalizeSettings(raw) {
   const out = Object.assign({}, DEFAULT_SETTINGS);
-  out.hlLevels = DEFAULT_SETTINGS.hlLevels.slice();
   if (raw && typeof raw === 'object') {
     for (const k in out) {
       if (raw[k] !== undefined) out[k] = raw[k];
@@ -78,14 +79,17 @@ function normalizeSettings(raw) {
   if (!HL_STYLES.includes(out.hlStyle)) out.hlStyle = 'bg';
   if (!HL_SCHEME_KEYS.includes(out.hlScheme)) out.hlScheme = 'vivid';
   if (!PAPERS.includes(out.paper)) out.paper = 'a4-portrait';
-  if (!Array.isArray(out.hlLevels)) out.hlLevels = [1, 2, 3, 4];
-  out.hlLevels = out.hlLevels.map(Number).filter((n) => n >= 1 && n <= 4);
-  if (!raw || raw.v === undefined) out.hlLevels = [1, 2, 3, 4];  // v0.2/0.3 旧设置升级：默认全亮
+  const selectedLevels = Array.isArray(out.hlLevels) ? out.hlLevels.map(Number) : HEADING_LEVELS;
+  const useAllLevels = !raw || raw.v === undefined
+    || (raw.v < 5 && [1, 2, 3, 4].every((n) => selectedLevels.includes(n)));
+  out.hlLevels = useAllLevels
+    ? HEADING_LEVELS.slice()
+    : HEADING_LEVELS.filter((n) => selectedLevels.includes(n));
   if (!raw || raw.v === undefined || raw.v < 4) {                // v0.4 -> v0.4.1：默认配色切到「明亮」
     out.hlScheme = 'vivid';
     if (!raw || !raw.hlColor || String(raw.hlColor).toLowerCase() === '#ffe9a8') out.hlColor = '#ffe066';
   }
-  out.v = 4;
+  out.v = DEFAULT_SETTINGS.v;
   out.cols = Math.min(6, Math.max(1, parseInt(out.cols, 10) || 2));
   out.pt = Math.min(12, Math.max(6, Number(out.pt) || 8));
   out.lineHeight = Math.min(2.0, Math.max(1.2, Number(out.lineHeight) || 1.5));
@@ -305,6 +309,8 @@ const PREVIEW_CSS = `
   --hl2: color-mix(in srgb, var(--hl) 68%, white);
   --hl3: color-mix(in srgb, var(--hl) 42%, white);
   --hl4: color-mix(in srgb, var(--hl) 26%, white);
+  --hl5: color-mix(in srgb, var(--hl) 22%, white);
+  --hl6: color-mix(in srgb, var(--hl) 18%, white);
   --ink: #1c1c1c;
   --muted: #6b6b6b;
   --accent: #1f5fbf;
@@ -508,23 +514,32 @@ body {
 
 /* ---------- 标题高亮（按级别 + 样式 + 颜色，叠加在主题之上） ---------- */
 
-/* 背景色块：各级标题都用同色系底色，H1 最实、逐级变淡，H4 也是底色高亮 */
+/* 背景色块：各级标题使用同色系底色 */
 .sheet.hl-bg.hl-1 h1 { background: var(--hl); display: block; width: fit-content; max-width: 100%; padding: .05em .35em; border-radius: 3px; }
 .sheet.hl-bg.hl-2 h2 { border-bottom: none; background: linear-gradient(to top, var(--hl2) 46%, transparent 46%); display: block; width: fit-content; max-width: 100%; padding: 0 .2em; }
 .sheet.hl-bg.hl-3 h3 { background: var(--hl3); display: block; width: fit-content; max-width: 100%; padding: 0 .3em; border-radius: 2px; }
-.sheet.hl-bg.hl-4 h4 { background: var(--hl4); display: block; width: fit-content; max-width: 100%; padding: 0 .25em; border-radius: 2px; }
+.sheet.hl-bg.hl-4 h4,
+.sheet.hl-bg.hl-5 h5,
+.sheet.hl-bg.hl-6 h6 { display: block; width: fit-content; max-width: 100%; padding: 0 .25em; border-radius: 2px; }
+.sheet.hl-bg.hl-4 h4 { background: var(--hl4); }
+.sheet.hl-bg.hl-5 h5 { background: var(--hl5); }
+.sheet.hl-bg.hl-6 h6 { background: var(--hl6); }
 
 /* 下划线 */
 .sheet.hl-ul.hl-1 h1 { background: linear-gradient(to top, var(--hl) 30%, transparent 30%); display: block; width: fit-content; max-width: 100%; padding: 0 .1em; }
 .sheet.hl-ul.hl-2 h2 { border-bottom-color: var(--hl); border-bottom-width: 2.5px; }
 .sheet.hl-ul.hl-3 h3 { border-bottom: 1.5px solid var(--hl2); display: block; width: fit-content; max-width: 100%; }
-.sheet.hl-ul.hl-4 h4 { text-decoration: underline; text-decoration-color: var(--hl); text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.sheet.hl-ul.hl-4 h4,
+.sheet.hl-ul.hl-5 h5,
+.sheet.hl-ul.hl-6 h6 { text-decoration: underline; text-decoration-color: var(--hl); text-decoration-thickness: 2px; text-underline-offset: 2px; }
 
 /* 左侧色条 */
 .sheet.hl-bar.hl-1 h1 { border-left: .42em solid var(--hl); padding-left: .32em; }
 .sheet.hl-bar.hl-2 h2 { border-left: .4em solid var(--hl); border-bottom: none; padding-left: .32em; }
 .sheet.hl-bar.hl-3 h3 { border-left: .36em solid var(--hl2); padding-left: .3em; }
 .sheet.hl-bar.hl-4 h4 { border-left: .32em solid var(--hl3); padding-left: .28em; }
+.sheet.hl-bar.hl-5 h5,
+.sheet.hl-bar.hl-6 h6 { border-left: .28em solid var(--hl3); padding-left: .28em; }
 
 /* ---------- 版式主题（文字风格） ---------- */
 
@@ -579,18 +594,7 @@ body {
 const PAGE_SCRIPT = `
 (function () {
   var cfg = window.__CS__ || {};
-  var DEFAULTS = {
-    pt: 8, theme: 'plain', cols: 2, paper: 'a4-portrait',
-    header: 'none', headerText: '', breakMode: 'off', toc: false, openAfter: true,
-    hlLevels: [1, 2, 3, 4], hlStyle: 'bg', hlColor: '#ffe066', hlScheme: 'vivid', v: 4,
-    lineHeight: 1.5, marginMM: 10, docTitle: '', pageNum: true
-  };
-  var state = {};
-  for (var k in DEFAULTS) {
-    state[k] = (cfg.settings && cfg.settings[k] !== undefined) ? cfg.settings[k] : DEFAULTS[k];
-  }
-  if (!Array.isArray(state.hlLevels)) state.hlLevels = [1, 2, 3, 4];
-  if (state.hlStyle === 'text') state.hlStyle = 'bg';
+  var state = Object.assign({}, cfg.settings);
 
   var root = document.documentElement;
   var sheet = document.getElementById('sheet');
@@ -639,9 +643,7 @@ const PAGE_SCRIPT = `
     if (state.docTitle && String(state.docTitle).trim()) cls.push('show-doctitle');
     var lvs = state.hlLevels || [];
     if (lvs.length) cls.push('hl-' + state.hlStyle);
-    for (var n = 1; n <= 4; n++) {
-      if (lvs.indexOf(n) >= 0) cls.push('hl-' + n);
-    }
+    lvs.forEach(function (n) { cls.push('hl-' + n); });
     sheet.className = cls.join(' ');
   }
 
@@ -843,12 +845,12 @@ function computeSheetClass(s) {
   if (s.docTitle && String(s.docTitle).trim()) cls.push('show-doctitle');
   const lvs = s.hlLevels || [];
   if (lvs.length) cls.push('hl-' + s.hlStyle);
-  [1, 2, 3, 4].forEach(function (n) { if (lvs.indexOf(n) >= 0) cls.push('hl-' + n); });
+  lvs.forEach(function (n) { cls.push('hl-' + n); });
   return cls.join(' ');
 }
 
 function buildToolbarHtml(cfg) {
-  const s = normalizeSettings(cfg.settings || {});
+  const s = cfg.settings;
   const opt = (val, label, cur) =>
     '<option value="' + val + '"' + (String(val) === String(cur) ? ' selected' : '') + '>' + label + '</option>';
   let colsOpts = '';
@@ -863,7 +865,7 @@ function buildToolbarHtml(cfg) {
     });
   });
 
-  const lvlBoxes = [1, 2, 3, 4].map(function (n) {
+  const lvlBoxes = HEADING_LEVELS.map(function (n) {
     const ck = s.hlLevels.indexOf(n) >= 0 ? ' checked' : '';
     return '<label title="高亮 ' + n + ' 级标题"><input type="checkbox" class="lvlbox" data-level="' + n + '"' + ck + '>H' + n + '</label>';
   }).join('');
@@ -913,17 +915,17 @@ function buildToolbarHtml(cfg) {
 }
 
 function buildPreviewHtml(cfg, bodyHtml) {
-  const cfg2 = Object.assign({}, cfg, { hlSchemes: HL_SCHEMES });
+  const s = normalizeSettings(cfg.settings);
+  const cfg2 = Object.assign({}, cfg, { settings: s, hlSchemes: HL_SCHEMES });
   const json = JSON.stringify(cfg2).replace(/</g, '\\u003c');
   const safeTitle = escapeHtml(cfg.title || 'Cheat Sheet');
-  const s = normalizeSettings(cfg.settings || {});
   const sheetCls = computeSheetClass(s);
   const rootStyle = '--fs:' + s.pt + 'pt;--lh:' + s.lineHeight + ';--pad:' + s.marginMM + 'mm;--hl:' + s.hlColor + ';';
   return '<!DOCTYPE html>\n<html lang="zh-CN" style="' + rootStyle + '">\n<head>\n<meta charset="utf-8">\n'
     + '<title>' + safeTitle + ' — Cheat Sheet</title>\n'
     + '<style>' + PREVIEW_CSS + '</style>\n'
     + '</head>\n<body>\n'
-    + buildToolbarHtml(cfg) + '\n'
+    + buildToolbarHtml(cfg2) + '\n'
     + '<div class="' + sheetCls + '" id="sheet">\n' + bodyHtml + '\n</div>\n'
     + '<script>\nwindow.__CS__ = ' + json + ';\n' + PAGE_SCRIPT + '\n</scr' + 'ipt>\n'
     + '</body>\n</html>\n';

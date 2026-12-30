@@ -60,7 +60,7 @@ Put the `cheatsheet-export` folder (or its 3 files: manifest.json, main.js, vers
 ## Features
 
 - **Columns & paper**: 2 columns by default (1–6 columns), A4/A5, portrait/landscape
-- **Heading highlight** (on by default): H1–H4 as highlighted background / underline / left bar, 3 built-in palettes (Vivid default, Macaron, Morandi) + custom color picker
+- **Heading highlight** (on by default): H1–H6 as highlighted background / underline / left bar, 3 built-in palettes (Vivid default, Macaron, Morandi) + custom color picker
 - **Fine-tuning with live preview**: font size 6–12pt (default 8pt), line height, page margins — all sliders
 - **Themes**: Plain, Terminal, Academic
 - **Page extras**: optional top title, header (note title / custom text), auto TOC, page break per heading, page numbers (on by default)
@@ -149,7 +149,7 @@ $Vault="C:\把这里换成你的库路径"; $D="$Vault\.obsidian\plugins\cheatsh
 ## 功能
 
 - **栏数与纸张**：默认 2 栏（可选 1–6 栏），A4/A5 竖横
-- **标题高亮**（默认开）：H1–H4 背景色块 / 下划线 / 左侧色条；三套配色（明亮为默认、马卡龙、莫兰迪）+ 自定义取色器
+- **标题高亮**（默认开）：H1–H6 背景色块 / 下划线 / 左侧色条，三套配色（明亮为默认、马卡龙、莫兰迪）+ 自定义取色器
 - **字号 / 行距 / 页边距**：滑杆调节，预览即时生效（字号 6–12pt，默认 8pt）
 - **主题**：素白、终端、学术
 - **页面元素**：顶部标题、页眉（笔记标题 / 自定义）、自动目录、按标题分页、页码（默认开）
